@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:PiliPlus/utils/gamepad/gamepad_mapping.dart';
+import 'package:PiliPlus/utils/gamepad/windows_xinput.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -25,6 +26,8 @@ abstract final class GamepadInput {
     for (final trigger in GamepadTrigger.values) trigger: trigger.defaultAction,
   };
   static final Map<GamepadTrigger, bool> _axisActive = {};
+  /// Windows XInput 按键 / 十字键当前激活状态，用于开关映射时释放长按。
+  static final Map<Object, LogicalKeyboardKey> _activeVirtual = {};
 
   static bool _initialized = false;
   static final StreamController<KeyEvent> _syntheticEvents =
@@ -44,10 +47,20 @@ abstract final class GamepadInput {
         _onRawAxis,
         onError: (Object _) {},
       );
+    } else if (Platform.isWindows) {
+      WindowsXInput.start(
+        onTrigger: _onWindowsTrigger,
+        onAxis: (axis, value) => _onRawAxis([axis, value]),
+        onDpad: _onWindowsDpad,
+      );
     }
   }
 
   static void reload() {
+    for (final target in _activeVirtual.values) {
+      _emitSynthetic(target, isActive: false);
+    }
+    _activeVirtual.clear();
     // 关闭或重载映射时释放所有摇杆的长按状态，防止连发定时器卡住。
     for (final entry in _axisActive.entries) {
       if (!entry.value) continue;
@@ -98,7 +111,8 @@ abstract final class GamepadInput {
   ///
   /// 非手柄按键、未启用映射或映射为「不映射」时返回 `null`。
   static KeyEvent? remap(KeyEvent event) {
-    if (!enabled || event is KeyRepeatEvent) return null;
+    // Windows 端按键由 XInput 统一上报，避免与 Flutter 部分 gameButton8..16 重复触发。
+    if (!enabled || event is KeyRepeatEvent || Platform.isWindows) return null;
     final trigger = GamepadTrigger.fromLogicalKey(event.logicalKey);
     if (trigger == null) return null;
     final target = actionFor(trigger).targetKey;
@@ -120,6 +134,33 @@ abstract final class GamepadInput {
       );
     }
     return null;
+  }
+
+  static void _emitVirtual(
+    Object source,
+    LogicalKeyboardKey? target,
+    bool isActive,
+  ) {
+    if (target == null) return;
+    if (target == LogicalKeyboardKey.escape) {
+      // 合成按键不会经过全局早期按键处理器，返回功能需直接触发。
+      if (isActive) onBack();
+      return;
+    }
+    if (isActive) {
+      _activeVirtual[source] = target;
+      _emitSynthetic(target, isActive: true);
+    } else if (_activeVirtual.remove(source) != null) {
+      _emitSynthetic(target, isActive: false);
+    }
+  }
+
+  static void _onWindowsTrigger(GamepadTrigger trigger, bool pressed) {
+    _emitVirtual(trigger, actionFor(trigger).targetKey, pressed);
+  }
+
+  static void _onWindowsDpad(LogicalKeyboardKey key, bool pressed) {
+    _emitVirtual(key, key, pressed);
   }
 
   static void _onRawAxis(dynamic raw) {

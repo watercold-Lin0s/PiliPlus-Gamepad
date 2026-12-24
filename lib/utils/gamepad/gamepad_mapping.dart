@@ -43,8 +43,9 @@ enum GamepadAction {
 /// 可映射的手柄输入（按键 + 摇杆方向）。
 ///
 /// 按键来自 Flutter 的 [LogicalKeyboardKey.gameButton*]（Android/蓝牙 HID 手柄）；
-/// 摇杆来自 Android 原生 `MotionEvent` 轴事件（见 MainActivity.kt）。
-/// 十字键在 Android 上已由系统映射为方向键，故不在此重复处理。
+/// Windows 端由 `windows_xinput.dart` 直接轮询 XInput 统一上报按键与摇杆；
+/// Android 摇杆来自原生 `MotionEvent` 轴事件（见 MainActivity.kt）。
+/// 十字键在 Android 上已由系统映射为方向键，Windows 端同样映射为方向键。
 enum GamepadTrigger {
   a(
     'A',
