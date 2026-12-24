@@ -8,6 +8,7 @@ import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/pages/mine/controller.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
+import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/wiliwili_style.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -72,6 +73,15 @@ class _HomePageState extends CommonPageState<HomePage>
           child: tabBar,
         );
       }
+      if (PlatformUtils.isDesktop) {
+        tabBar = Row(
+          children: [
+            Expanded(child: tabBar),
+            const SizedBox(width: 12),
+            _wiliwiliSearchPill(_colorScheme),
+          ],
+        );
+      }
     } else {
       tabBar = const SizedBox(height: 6);
     }
@@ -91,6 +101,60 @@ class _HomePageState extends CommonPageState<HomePage>
       ],
     );
   }
+
+  /// wiliwili home_tab.xml：右上角搜索框 + [Y] 快捷键提示
+  Widget _wiliwiliSearchPill(ColorScheme colorScheme) => Align(
+        alignment: Alignment.centerRight,
+        child: InkWell(
+          onTap: () => Get.toNamed('/search'),
+          borderRadius: const BorderRadius.all(Radius.circular(6)),
+          child: Container(
+            width: 260,
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: WiliStyle.darkSurfaceHigh,
+              borderRadius: const BorderRadius.all(Radius.circular(6)),
+              border: Border.all(
+                color: colorScheme.outline.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.search,
+                  size: 17,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '搜索',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const .symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: WiliStyle.pink.withValues(alpha: 0.18),
+                    borderRadius: const BorderRadius.all(Radius.circular(4)),
+                  ),
+                  child: const Text(
+                    'Y',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: WiliStyle.pink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Widget customAppBar() {
     const padding = EdgeInsets.fromLTRB(14, 6, 14, 0);

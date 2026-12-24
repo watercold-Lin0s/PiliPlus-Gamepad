@@ -15,6 +15,7 @@ import 'package:PiliPlus/utils/extension/dimension_ext.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/wiliwili_style.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -105,19 +106,66 @@ class VideoCardV extends StatelessWidget {
                       aspectRatio: Style.aspectRatio,
                       child: NetworkImgLayer.adaptive(
                         src: videoItem.cover,
-                        borderRadius: const .vertical(top: .circular(12)),
+                        borderRadius: const .vertical(top: .circular(WiliStyle.smallRadius)),
                       ),
                     ),
-                    if (videoItem.duration > 0)
-                      PBadge(
-                        bottom: 6,
-                        right: 7,
-                        size: .small,
-                        type: .gray,
-                        text: DurationUtils.formatDuration(
-                          videoItem.duration,
+                    // wiliwili video_card.xml：封面底部渐变遮罩 + 播放/弹幕数 + 时长
+                    const Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Color(0x30000000),
+                                Color(0xB8000000),
+                              ],
+                              stops: [0.55, 0.78, 1.0],
+                            ),
+                            borderRadius: .vertical(
+                              top: .circular(WiliStyle.smallRadius),
+                            ),
+                          ),
                         ),
                       ),
+                    ),
+                    Positioned(
+                      left: 8,
+                      right: 8,
+                      bottom: 6,
+                      child: IgnorePointer(
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            StatWidget(
+                              type: .play,
+                              value: videoItem.stat.view,
+                              color: Colors.white,
+                              iconSize: 14,
+                            ),
+                            if (videoItem.goto != 'picture')
+                              StatWidget(
+                                type: .danmaku,
+                                value: videoItem.stat.danmu,
+                                color: Colors.white,
+                                iconSize: 14,
+                              ),
+                            const Spacer(),
+                            if (videoItem.duration > 0)
+                              Text(
+                                DurationUtils.formatDuration(videoItem.duration),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 content(context),
@@ -154,10 +202,9 @@ class VideoCardV extends StatelessWidget {
                 videoItem.title,
                 maxLines: 2,
                 overflow: .ellipsis,
-                style: const TextStyle(height: 1.38),
+                style: const TextStyle(height: 1.35, fontSize: 15),
               ),
             ),
-            videoStat(theme),
             Row(
               spacing: 2,
               children: [
@@ -190,6 +237,12 @@ class VideoCardV extends StatelessWidget {
                     isStack: false,
                     size: .small,
                     type: .secondary,
+                  ),
+                if (videoItem.goto == 'av')
+                  Icon(
+                    Icons.account_circle_outlined,
+                    size: 14,
+                    color: theme.colorScheme.outline,
                   ),
                 Expanded(
                   flex: 1,

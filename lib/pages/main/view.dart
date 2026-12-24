@@ -485,21 +485,22 @@ class _MainAppState extends PopScopeState<MainApp>
     final themed = selected
         ? Icon(icon.icon, color: WiliStyle.pink, size: 25)
         : icon;
-    return type == .dynamics
-        ? Obx(
-            () {
-              final dynCount = _mainController.dynCount.value;
-              return Badge(
-                isLabelVisible: dynCount > 0,
-                label: _mainController.dynamicBadgeMode == .number
-                    ? Text(dynCount.toString())
-                    : null,
-                padding: const .symmetric(horizontal: 6),
-                child: themed,
-              );
-            },
-          )
-        : themed;
+    return switch (type) {
+      .dynamics => Obx(
+        () {
+          final dynCount = _mainController.dynCount.value;
+          return Badge(
+            isLabelVisible: dynCount > 0,
+            label: _mainController.dynamicBadgeMode == .number
+                ? Text(dynCount.toString())
+                : null,
+            padding: const .symmetric(horizontal: 6),
+            child: themed,
+          );
+        },
+      ),
+      _ => themed,
+    };
   }
 
   Widget userAndSearchVertical() {
