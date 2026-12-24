@@ -76,7 +76,8 @@ class _RcmdPageState extends State<RcmdPage>
   late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
     mainAxisSpacing: Style.cardSpace,
     crossAxisSpacing: Style.cardSpace,
-    maxCrossAxisExtent: Pref.recommendCardWidth,
+    maxCrossAxisExtent: Pref.recommendCardWidth *
+        (PlatformUtils.isDesktop ? 1.45 : 1.0),
     childAspectRatio: Style.aspectRatio,
     mainAxisExtent: MediaQuery.textScalerOf(context).scale(90),
   );

@@ -17,6 +17,7 @@ import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/mobile_observer.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/wiliwili_style.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -288,22 +289,47 @@ class _MainAppState extends PopScopeState<MainApp>
         );
       }
       return Obx(
-        () => NavigationRail(
-          groupAlignment: 0.5,
-          labelType: _mainController.hideSideBarLabel ? .none : .selected,
-          leading: userAndSearchVertical(),
-          backgroundColor: Colors.transparent,
-          onDestinationSelected: _mainController.setIndex,
-          selectedIndex: _mainController.selectedIndex.value,
-          destinations: _mainController.navigationBars
-              .map(
-                (e) => NavigationRailDestination(
-                  label: Text(e.label),
-                  icon: _buildIcon(type: e),
-                  selectedIcon: _buildIcon(type: e, selected: true),
-                ),
-              )
-              .toList(),
+        () => NavigationRailTheme(
+          data: NavigationRailThemeData(
+            backgroundColor: Colors.transparent,
+            selectedIconTheme: const IconThemeData(color: WiliStyle.pink, size: 27),
+            unselectedIconTheme: IconThemeData(
+              color: _colorScheme.onSurfaceVariant,
+              size: 23,
+            ),
+            selectedLabelTextStyle: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: WiliStyle.pink,
+            ),
+            unselectedLabelTextStyle: TextStyle(
+              fontSize: 12,
+              color: _colorScheme.onSurfaceVariant,
+            ),
+            indicatorColor: WiliStyle.pink.withValues(alpha: 0.18),
+            indicatorShape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+            ),
+            useIndicator: true,
+            elevation: 0,
+          ),
+          child: NavigationRail(
+            groupAlignment: 0.5,
+            labelType: _mainController.hideSideBarLabel ? .none : .selected,
+            leading: userAndSearchVertical(),
+            backgroundColor: Colors.transparent,
+            onDestinationSelected: _mainController.setIndex,
+            selectedIndex: _mainController.selectedIndex.value,
+            destinations: _mainController.navigationBars
+                .map(
+                  (e) => NavigationRailDestination(
+                    label: Text(e.label),
+                    icon: _buildIcon(type: e),
+                    selectedIcon: _buildIcon(type: e, selected: true),
+                  ),
+                )
+                .toList(),
+          ),
         ),
       );
     }
@@ -386,6 +412,9 @@ class _MainAppState extends PopScopeState<MainApp>
 
   Widget _buildIcon({required NavigationBarType type, bool selected = false}) {
     final icon = selected ? type.selectIcon : type.icon;
+    final themed = selected
+        ? Icon(icon.icon, color: WiliStyle.pink, size: 25)
+        : icon;
     return type == .dynamics
         ? Obx(
             () {
@@ -396,11 +425,11 @@ class _MainAppState extends PopScopeState<MainApp>
                     ? Text(dynCount.toString())
                     : null,
                 padding: const .symmetric(horizontal: 6),
-                child: icon,
+                child: themed,
               );
             },
           )
-        : icon;
+        : themed;
   }
 
   Widget userAndSearchVertical() {

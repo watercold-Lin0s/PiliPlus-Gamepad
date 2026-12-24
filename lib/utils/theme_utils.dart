@@ -2,6 +2,7 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/font_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:PiliPlus/utils/wiliwili_style.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
 import 'package:flutter/foundation.dart' show PlatformDispatcher;
 import 'package:material_ui/material_ui.dart';
@@ -57,9 +58,9 @@ abstract final class ThemeUtils {
       );
     }
 
-    final theme = ThemeData(
+    final theme = WiliStyle.apply(ThemeData(
       useMaterial3: true,
-      colorScheme: colorScheme,
+      colorScheme: WiliStyle.scheme(colorScheme),
       fontFamily: fontFamily,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
@@ -164,7 +165,7 @@ abstract final class ThemeUtils {
           TargetPlatform.android: ZoomPageTransitionsBuilder(),
         },
       ),
-    );
+    ));
     if (isDark && Pref.isPureBlackTheme) {
       return darkenTheme(theme);
     }

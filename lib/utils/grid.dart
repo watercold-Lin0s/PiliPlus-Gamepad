@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:PiliPlus/common/skeleton/video_card_h.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
+import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,12 +20,15 @@ mixin GridMixin {
 }
 
 abstract final class Grid {
-  static final double smallCardWidth = Pref.smallCardWidth;
+  /// wiliwili 风格：桌面端采用更大的手柄友好卡片
+  static final double smallCardWidth =
+      Pref.smallCardWidth * (PlatformUtils.isDesktop ? 1.45 : 1.0);
 
   static SliverGridDelegateWithMaxCrossAxisExtent videoCardHDelegate({
     double mainAxisExtent = 110,
   }) => SliverGridDelegateWithMaxCrossAxisExtent(
-    mainAxisSpacing: 2,
+    mainAxisSpacing: PlatformUtils.isDesktop ? 12 : 2,
+    crossAxisSpacing: PlatformUtils.isDesktop ? 12 : 0,
     mainAxisExtent: mainAxisExtent,
     maxCrossAxisExtent: Grid.smallCardWidth * 2,
   );

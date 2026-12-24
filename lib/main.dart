@@ -33,6 +33,7 @@ import 'package:PiliPlus/utils/request_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:PiliPlus/utils/wiliwili_focus.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:catcher_2/catcher_2.dart';
@@ -340,6 +341,7 @@ class MyApp extends StatelessWidget {
         child: child,
       );
     }
+    child = WiliFocusOverlay(child: child);
     tmpPadding = null;
     return child;
   }
