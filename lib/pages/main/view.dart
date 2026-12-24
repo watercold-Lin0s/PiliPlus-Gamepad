@@ -407,7 +407,77 @@ class _MainAppState extends PopScopeState<MainApp>
       );
     }
 
+    if (PlatformUtils.isDesktop) {
+      child = Stack(
+        children: [
+          child,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 14,
+            child: IgnorePointer(child: Center(child: _gamepadHints())),
+          ),
+        ],
+      );
+    }
+
     return child;
+  }
+
+  /// wiliwili 风格的手柄按键提示条（仅桌面端展示，不拦截任何输入）
+  Widget _gamepadHints() {
+    Widget hint(String key, String label) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const .symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: WiliStyle.darkSurfaceHigh,
+                borderRadius: const BorderRadius.all(Radius.circular(5)),
+                border: Border.all(
+                  color: WiliStyle.pink.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Text(
+                key,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: WiliStyle.pink,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                color: _colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        );
+
+    return Container(
+      padding: const .symmetric(horizontal: 16, vertical: 7),
+      decoration: BoxDecoration(
+        color: _colorScheme.surface.withValues(alpha: 0.88),
+        borderRadius: const BorderRadius.all(Radius.circular(22)),
+        border: Border.all(color: WiliStyle.pink.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          hint('十字键', '移动焦点'),
+          const SizedBox(width: 16),
+          hint('A', '确认 / 播放'),
+          const SizedBox(width: 16),
+          hint('B', '返回'),
+          const SizedBox(width: 16),
+          hint('Y', '全屏'),
+        ],
+      ),
+    );
   }
 
   Widget _buildIcon({required NavigationBarType type, bool selected = false}) {
