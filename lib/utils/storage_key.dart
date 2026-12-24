@@ -258,7 +258,9 @@ abstract final class SettingBoxKey {
       liveCdnUrl = 'liveCdnUrl',
       saveReply = 'saveReply',
       appFont = 'appFont',
-      foldDepth = 'foldDepth';
+      foldDepth = 'foldDepth',
+      enableGamepadMapping = 'enableGamepadMapping',
+      gamepadMapping = 'gamepadMapping';
 }
 
 abstract final class LocalCacheKey {

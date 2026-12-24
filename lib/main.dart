@@ -22,6 +22,7 @@ import 'package:PiliPlus/utils/device_utils.dart';
 import 'package:PiliPlus/utils/extension/core_palettes_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/font_utils.dart';
+import 'package:PiliPlus/utils/gamepad/gamepad_input.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/ios/pip_helper.dart';
 import 'package:PiliPlus/utils/json_file_handler.dart';
@@ -141,6 +142,7 @@ void main() async {
   SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
 
   FocusManager.instance.addEarlyKeyEventHandler(_onKeyEvent);
+  GamepadInput.init();
 
   if (PlatformUtils.isMobile) {
     SystemChrome.setEnabledSystemUIMode(.edgeToEdge);
@@ -228,31 +230,13 @@ void main() async {
 }
 
 KeyEventResult _onKeyEvent(KeyEvent event) {
-  if (event is KeyDownEvent && event.logicalKey == .escape) {
-    _onBack();
+  final mapped = GamepadInput.remap(event);
+  final key = mapped?.logicalKey ?? event.logicalKey;
+  if (event is KeyDownEvent && key == LogicalKeyboardKey.escape) {
+    GamepadInput.onBack();
     return .handled;
   }
   return .ignored;
-}
-
-void _onBack() {
-  if (SmartDialog.checkExist()) {
-    SmartDialog.dismiss();
-    return;
-  }
-
-  final route = Get.routing.route;
-  if (route is GetPageRoute) {
-    if (route.popDisposition == .doNotPop) {
-      route.onPopInvokedWithResult(false, null);
-      return;
-    }
-  }
-
-  final navigator = Get.key.currentState!;
-  if (navigator.canPop()) {
-    navigator.pop();
-  }
 }
 
 class MyApp extends StatelessWidget {
@@ -352,7 +336,7 @@ class MyApp extends StatelessWidget {
     }
     if (PlatformUtils.isDesktop) {
       child = BackDetector(
-        onBack: _onBack,
+        onBack: GamepadInput.onBack,
         child: child,
       );
     }

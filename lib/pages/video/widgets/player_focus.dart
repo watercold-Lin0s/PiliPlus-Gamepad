@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:PiliPlus/pages/common/common_intro_controller.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
+import 'package:PiliPlus/utils/gamepad/gamepad_input.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
@@ -44,16 +45,28 @@ class PlayerFocus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    bool handle(KeyEvent event) {
+      final mapped = GamepadInput.remap(event);
+      final effective = mapped ?? event;
+      final handled = _handleKey(context, effective);
+      if (handled || _shouldHandle(effective.logicalKey)) {
+        return true;
+      }
+      return false;
+    }
+
     return Focus(
       autofocus: true,
       onKeyEvent: (node, event) {
-        final handled = _handleKey(context, event);
-        if (handled || _shouldHandle(event.logicalKey)) {
+        if (handle(event)) {
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
       },
-      child: child,
+      child: GamepadAxisListener(
+        onKeyEvent: handle,
+        child: child,
+      ),
     );
   }
 

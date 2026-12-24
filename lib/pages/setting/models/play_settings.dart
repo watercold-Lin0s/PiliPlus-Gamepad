@@ -18,6 +18,7 @@ import 'package:PiliPlus/utils/android/android_helper.dart';
 import 'package:PiliPlus/utils/desktop/window_controller.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
+import 'package:PiliPlus/utils/gamepad/gamepad_input.dart';
 import 'package:PiliPlus/utils/ios/pip_helper.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
@@ -30,6 +31,20 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get playSettings => [
+  SwitchModel(
+    title: '启用手柄映射',
+    subtitle: '将手柄按键与摇杆映射为播放器快捷键',
+    leading: const Icon(Icons.sports_esports_outlined),
+    setKey: SettingBoxKey.enableGamepadMapping,
+    defaultVal: true,
+    onChanged: (_) => GamepadInput.reload(),
+  ),
+  NormalModel(
+    title: '手柄按键映射',
+    subtitle: '自定义手柄按键与播放器功能',
+    leading: const Icon(Icons.gamepad_outlined),
+    onTap: (context, setState) => Get.toNamed('/gamepadMapping'),
+  ),
   NormalModel(
     onTap: (context, setState) => Get.toNamed('/playSpeedSet'),
     leading: const Icon(Icons.speed_outlined),

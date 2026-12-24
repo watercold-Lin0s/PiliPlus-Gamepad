@@ -907,6 +907,9 @@ abstract final class Pref {
   static bool get enableTrending =>
       _setting.get(SettingBoxKey.enableHotKey, defaultValue: true);
 
+  static bool get enableGamepadMapping =>
+      _setting.get(SettingBoxKey.enableGamepadMapping, defaultValue: true);
+
   static bool get enableSearchRcmd =>
       _setting.get(SettingBoxKey.enableSearchRcmd, defaultValue: true);
 
