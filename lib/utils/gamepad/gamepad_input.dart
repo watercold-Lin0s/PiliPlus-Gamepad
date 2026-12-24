@@ -156,10 +156,12 @@ abstract final class GamepadInput {
   }
 
   static void _onWindowsTrigger(GamepadTrigger trigger, bool pressed) {
+    WindowsXInput.debugLog('dispatch ${trigger.name} -> ${actionFor(trigger).name} ($pressed)');
     _emitVirtual(trigger, actionFor(trigger).targetKey, pressed);
   }
 
   static void _onWindowsDpad(LogicalKeyboardKey key, bool pressed) {
+    WindowsXInput.debugLog('dispatch dpad ${key.keyId} ($pressed)');
     _emitVirtual(key, key, pressed);
   }
 
@@ -180,6 +182,7 @@ abstract final class GamepadInput {
 
     final action = actionFor(trigger);
     final target = action.targetKey;
+    WindowsXInput.debugLog('axis ${trigger.name} (${value.toStringAsFixed(2)}) -> ${action.name} active=$isActive');
     if (target == null) return;
     if (target == LogicalKeyboardKey.escape) {
       // 合成按键不会经过全局早期按键处理器，返回功能需直接触发。
@@ -197,24 +200,38 @@ abstract final class GamepadInput {
     Duration? timeStamp,
   }) {
     const physicalKey = PhysicalKeyboardKey.gameButton16;
+    WindowsXInput.debugLog('emit ${isActive ? "down" : "up"} ${target.debugName}');
+    final event = isActive
+        ? KeyDownEvent(
+            physicalKey: physicalKey,
+            logicalKey: target,
+            timeStamp:
+                timeStamp ??
+                Duration(milliseconds: DateTime.now().millisecondsSinceEpoch),
+            synthesized: true,
+          )
+        : KeyUpEvent(
+            physicalKey: physicalKey,
+            logicalKey: target,
+            timeStamp:
+                timeStamp ??
+                Duration(milliseconds: DateTime.now().millisecondsSinceEpoch),
+            synthesized: true,
+          );
+    // 沿当前焦点节点向上派发：播放页内由 PlayerFocus 消费，其它页面可触发
+    // 祖先 Shortcuts 的焦点移动（方向键）与按钮激活（A/Space、Enter）。
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus != null) {
+      for (final node in [focus, ...focus.ancestors]) {
+        final result = node.onKeyEvent?.call(node, event) ?? KeyEventResult.ignored;
+        if (result != KeyEventResult.ignored) {
+          WindowsXInput.debugLog('focus handled ${target.debugName} by $node');
+          return;
+        }
+      }
+    }
     _syntheticEvents.add(
-      isActive
-          ? KeyDownEvent(
-              physicalKey: physicalKey,
-              logicalKey: target,
-              timeStamp:
-                  timeStamp ??
-                  Duration(milliseconds: DateTime.now().millisecondsSinceEpoch),
-              synthesized: true,
-            )
-          : KeyUpEvent(
-              physicalKey: physicalKey,
-              logicalKey: target,
-              timeStamp:
-                  timeStamp ??
-                  Duration(milliseconds: DateTime.now().millisecondsSinceEpoch),
-              synthesized: true,
-            ),
+      event,
     );
   }
 

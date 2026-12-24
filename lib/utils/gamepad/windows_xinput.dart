@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:ffi';
-import 'dart:io' show Platform;
+import 'dart:io' show File, FileMode, Platform;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -63,6 +63,19 @@ abstract final class WindowsXInput {
   static bool _ltPressed = false;
   static bool _rtPressed = false;
   static bool _started = false;
+  static File? _debugLog;
+
+  /// 仅当 %LOCALAPPDATA%\PiliPlus\gamepad_debug.txt 存在时写诊断日志。
+  static void debugLog(String line) {
+    final log = _debugLog;
+    if (log == null) return;
+    try {
+      log.writeAsStringSync(
+        '${DateTime.now().toIso8601String()} $line\n',
+        mode: FileMode.append,
+      );
+    } catch (_) {}
+  }
 
   static void start({
     required void Function(GamepadTrigger trigger, bool pressed) onTrigger,
@@ -72,6 +85,19 @@ abstract final class WindowsXInput {
     if (_started || !Platform.isWindows) return;
     _started = true;
 
+    final localAppData = Platform.environment['LOCALAPPDATA'];
+    if (localAppData != null) {
+      final sep = Platform.pathSeparator;
+      final base = '$localAppData${sep}PiliPlus';
+      final flag = File('$base${sep}gamepad_debug.txt');
+      if (flag.existsSync()) {
+        _debugLog = File('$base${sep}gamepad_debug.log');
+        try {
+          _debugLog!.writeAsStringSync('=== WindowsXInput.start ===\n');
+        } catch (_) {}
+      }
+    }
+
     // xinput1_4.dll 为 Windows 10/11 自带版本；旧系统回退到 1_3 / 9_1_0。
     for (final name in ['xinput1_4.dll', 'xinput1_3.dll', 'xinput9_1_0.dll']) {
       try {
@@ -79,6 +105,7 @@ abstract final class WindowsXInput {
         _getState = lib.lookupFunction<
             Uint32 Function(Uint32, Pointer<XInputState>),
             int Function(int, Pointer<XInputState>)>('XInputGetState');
+        debugLog('loaded $name');
         break;
       } on ArgumentError {
         // 该 DLL 未导出具名 XInputGetState（如 xinput9_1_0.dll），尝试下一个。
@@ -86,7 +113,10 @@ abstract final class WindowsXInput {
         // DLL 不存在或无法加载，尝试下一个。
       }
     }
-    if (_getState == null) return;
+    if (_getState == null) {
+      debugLog('no XInputGetState found');
+      return;
+    }
 
     final getState = _getState!;
     Timer.periodic(const Duration(milliseconds: 16), (_) {
@@ -95,6 +125,7 @@ abstract final class WindowsXInput {
         for (var slot = 0; slot < 4; slot++) {
           final result = getState(slot, state);
           if (result != 0) {
+            debugLog('slot $slot disconnected (hr=$result)');
             if (_lastPacket[slot] != null) {
               _releaseSlot(slot, onTrigger, onAxis, onDpad);
               _lastPacket[slot] = null;
@@ -109,11 +140,16 @@ abstract final class WindowsXInput {
           final buttons = pad.buttons;
           final prev = _lastButtons[slot];
           _lastButtons[slot] = buttons;
+          if (buttons != prev) {
+            debugLog('slot $slot buttons=0x${buttons.toRadixString(16)} '
+                'LT=${pad.leftTrigger} RT=${pad.rightTrigger}');
+          }
 
           for (final entry in _buttonTriggers.entries) {
             final mask = entry.key;
             final pressed = (buttons & mask) != 0;
             if (pressed != ((prev & mask) != 0)) {
+              debugLog('slot $slot button ${entry.value.name} $pressed');
               onTrigger(entry.value, pressed);
             }
           }
@@ -121,6 +157,7 @@ abstract final class WindowsXInput {
             final mask = entry.key;
             final pressed = (buttons & mask) != 0;
             if (pressed != ((prev & mask) != 0)) {
+              debugLog('slot $slot dpad mask=0x${mask.toRadixString(16)} $pressed');
               onDpad(entry.value, pressed);
             }
           }
@@ -130,11 +167,13 @@ abstract final class WindowsXInput {
             final lt = pad.leftTrigger >= _triggerPress;
             if (lt != _ltPressed) {
               _ltPressed = lt;
+              debugLog('LT $lt');
               onTrigger(GamepadTrigger.lt, lt);
             }
             final rt = pad.rightTrigger >= _triggerPress;
             if (rt != _rtPressed) {
               _rtPressed = rt;
+              debugLog('RT $rt');
               onTrigger(GamepadTrigger.rt, rt);
             }
           }
@@ -152,10 +191,12 @@ abstract final class WindowsXInput {
             final index = slot * 4 + i;
             if ((value - _lastAxes[index]).abs() < _axisDelta) continue;
             _lastAxes[index] = value;
+            debugLog('axis ${_androidAxes[i]} = ${value.toStringAsFixed(3)}');
             onAxis(_androidAxes[i], value);
           }
         }
-      } on Error {
+      } on Object catch (e) {
+        debugLog('poll error: $e');
         // XInput 不可用时静默降级，不影响键盘操作。
       } finally {
         calloc.free(state);
